@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Striper Scout — Nashville Fishing Forecast</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0d1117;--paper:#f5f0e8;--water:#1a3a4a;--river:#2d6e88;--accent:#e8a020;--stripe:#c5e8f0;--danger:#c0392b;--good:#2ecc71;--muted:#7a8a94;--card:#111d26}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--ink);color:var(--paper);font-family:'DM Mono',monospace;min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 20% 50%,rgba(45,110,136,.15) 0%,transparent 60%),radial-gradient(ellipse at 80% 20%,rgba(26,58,74,.3) 0%,transparent 50%),linear-gradient(180deg,#0d1117 0%,#0a1e28 50%,#0d1117 100%);z-index:-1}
+body::after{content:'';position:fixed;inset:0;background-image:repeating-linear-gradient(0deg,transparent,transparent 40px,rgba(45,110,136,.04) 40px,rgba(45,110,136,.04) 41px);z-index:-1;pointer-events:none}
+header{padding:1.5rem 2rem 1rem;border-bottom:1px solid rgba(197,232,240,.1);display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:1rem}
+.logo{font-family:'Bebas Neue',sans-serif;font-size:clamp(2rem,5vw,3.8rem);letter-spacing:.05em;color:var(--paper);line-height:1}
+.logo span{color:var(--accent);display:block;font-size:.42em;letter-spacing:.3em;font-family:'DM Mono',monospace;font-weight:300}
+.hdr-r{display:flex;flex-direction:column;align-items:flex-end;gap:.5rem}
+.upd{font-size:.65rem;color:var(--muted);letter-spacing:.1em;text-transform:uppercase}
+.rbtn{background:var(--accent);color:var(--ink);border:none;padding:.45rem 1.1rem;font-family:'DM Mono',monospace;font-size:.7rem;font-weight:500;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;transition:all .2s;clip-path:polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%)}
+.rbtn:hover{background:var(--stripe)}.rbtn:disabled{opacity:.5;cursor:wait}
+/* LOC BAR */
+.loc-bar{background:#0c1820;border-bottom:1px solid rgba(197,232,240,.08);padding:.75rem 2rem;display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+.loc-lbl{font-size:.65rem;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.loc-tabs{display:flex;gap:.4rem;flex-wrap:wrap;flex:1}
+.ltab{background:rgba(45,110,136,.1);border:1px solid rgba(45,110,136,.25);color:var(--muted);padding:.35rem .9rem;font-family:'DM Mono',monospace;font-size:.68rem;letter-spacing:.05em;cursor:pointer;transition:all .2s;white-space:nowrap;clip-path:polygon(6px 0%,100% 0%,calc(100% - 6px) 100%,0% 100%)}
+.ltab:hover{border-color:rgba(232,160,32,.4);color:var(--accent)}.ltab.active{background:rgba(232,160,32,.15);border-color:var(--accent);color:var(--accent);font-weight:500}
+/* GRID */
+.mg{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:rgba(197,232,240,.08)}
+@media(max-width:768px){.mg{grid-template-columns:1fr}.s2{grid-column:1!important}}
+.s2{grid-column:1/-1}
+/* HERO */
+.hero{background:var(--water);padding:1.75rem 2rem;display:flex;gap:2rem;flex-wrap:wrap;align-items:center}
+.bm{display:flex;flex-direction:column;align-items:center;gap:.4rem;flex-shrink:0}
+.blbl{font-size:.6rem;letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+.bsc{font-family:'Bebas Neue',sans-serif;font-size:4.5rem;line-height:1;color:var(--good);text-shadow:0 0 30px rgba(46,204,113,.4);transition:all .4s}
+.bsc.med{color:var(--accent);text-shadow:0 0 30px rgba(232,160,32,.4)}.bsc.low{color:var(--danger);text-shadow:0 0 30px rgba(192,57,43,.4)}
+.bdsc{font-size:.7rem;color:var(--stripe);letter-spacing:.05em;text-align:center;max-width:80px}
+.fsum{flex:1;min-width:220px}
+.ftit{font-family:'Bebas Neue',sans-serif;font-size:1.5rem;letter-spacing:.05em;color:var(--accent);margin-bottom:.4rem}
+.ftxt{font-size:.82rem;line-height:1.7;color:rgba(245,240,232,.85);max-width:580px}
+.tags{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.75rem}
+.tag{background:rgba(197,232,240,.1);border:1px solid rgba(197,232,240,.2);padding:.15rem .6rem;font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;color:var(--stripe)}
+.tag.hot{background:rgba(232,160,32,.15);border-color:rgba(232,160,32,.4);color:var(--accent)}
+.sbar{display:flex;gap:.5rem;align-items:center;font-size:.62rem;color:var(--muted);margin-top:.6rem}
+.sdot{width:5px;height:5px;border-radius:50%;background:var(--good);flex-shrink:0}
+.sdot.err{background:var(--danger)}.sdot.ld{background:var(--accent);animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.3;transform:scale(.6)}}
+/* CARDS */
+.card{background:var(--card);padding:1.5rem;position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--river),transparent)}
+.ctit{font-family:'Bebas Neue',sans-serif;font-size:1.1rem;letter-spacing:.1em;color:var(--accent);margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+/* CONDITIONS */
+.cg{display:grid;grid-template-columns:1fr 1fr;gap:.65rem}
+.ci{background:rgba(45,110,136,.1);border:1px solid rgba(45,110,136,.2);padding:.7rem}
+.cl{font-size:.58rem;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin-bottom:.25rem}
+.cv{font-family:'Bebas Neue',sans-serif;font-size:1.5rem;line-height:1;color:var(--paper);transition:color .3s}
+.cv.warm{color:#e74c3c}.cv.cool{color:#3498db}.cv.prime{color:var(--good)}
+.cs{font-size:.6rem;color:var(--muted);margin-top:.15rem;line-height:1.3}
+/* BAIT */
+.bl{display:flex;flex-direction:column;gap:.5rem}
+.bi{display:flex;align-items:flex-start;gap:.65rem;padding:.55rem;background:rgba(45,110,136,.08);border-left:3px solid transparent}
+.bi.tp{border-left-color:var(--accent)}.bi.sc{border-left-color:var(--river)}
+.bico{font-size:1.2rem;flex-shrink:0;width:1.8rem;text-align:center;margin-top:.1rem}
+.bin{flex:1;min-width:0}
+.bna{font-size:.82rem;font-weight:500;color:var(--paper)}
+.bdt{font-size:.62rem;color:var(--muted);margin-top:.1rem;line-height:1.4}
+.bbg{font-size:.55rem;letter-spacing:.08em;text-transform:uppercase;padding:.12rem .35rem;background:rgba(232,160,32,.15);color:var(--accent);border:1px solid rgba(232,160,32,.3);white-space:nowrap;flex-shrink:0;margin-top:.1rem}
+.bbg.lv{background:rgba(46,204,113,.15);color:var(--good);border-color:rgba(46,204,113,.3)}
+/* DEPTH */
+.dv{position:relative;height:130px;background:linear-gradient(180deg,rgba(135,206,235,.15) 0%,rgba(45,110,136,.3) 30%,rgba(26,58,74,.6) 70%,rgba(13,17,23,.9) 100%);border:1px solid rgba(45,110,136,.2);overflow:hidden;margin-bottom:.7rem}
+.dl{position:absolute;left:0;right:0;display:flex;align-items:center;padding:0 .75rem;font-size:.6rem;letter-spacing:.05em}
+.dl.sf{top:4px;color:rgba(197,232,240,.7)}.dl.md{top:50%;transform:translateY(-50%);color:rgba(197,232,240,.6)}.dl.dp{bottom:4px;color:rgba(197,232,240,.5)}
+.fm{position:absolute;font-size:1.1rem;animation:sw 3.5s ease-in-out infinite;filter:drop-shadow(0 0 5px rgba(232,160,32,.7))}
+@keyframes sw{0%,100%{transform:translateX(0)}50%{transform:translateX(10px)}}
+.dlbl{font-size:.6rem;color:var(--muted);margin-bottom:.3rem;text-transform:uppercase;letter-spacing:.1em}
+.stxt{font-size:.75rem;line-height:1.6;color:rgba(245,240,232,.75)}
+/* LOC TABLE */
+.lt{width:100%;border-collapse:collapse;font-size:.7rem}
+.lt th{text-align:left;padding:.35rem .45rem;font-size:.58rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid rgba(197,232,240,.1)}
+.lt td{padding:.55rem .45rem;border-bottom:1px solid rgba(197,232,240,.05);color:rgba(245,240,232,.85);vertical-align:middle}
+.lt tr:hover td{background:rgba(45,110,136,.08);cursor:pointer}.lt tr.sl td{background:rgba(232,160,32,.07)}
+.rb{display:flex;gap:2px}.pip{width:7px;height:7px;background:rgba(197,232,240,.15);clip-path:polygon(50% 0%,100% 50%,50% 100%,0% 50%)}.pip.f{background:var(--accent)}
+/* DAM */
+.dtl{position:relative;padding-left:1.4rem}
+.dtl::before{content:'';position:absolute;left:.35rem;top:0;bottom:0;width:1px;background:linear-gradient(180deg,var(--river),transparent)}
+.de{position:relative;padding:.45rem 0 .45rem .4rem;font-size:.73rem;border-bottom:1px solid rgba(197,232,240,.05)}
+.de::before{content:'';position:absolute;left:-1.1rem;top:.75rem;width:7px;height:7px;border-radius:50%;background:var(--river);border:2px solid var(--ink)}
+.de.ac::before{background:var(--accent);box-shadow:0 0 7px rgba(232,160,32,.7)}.de.gn::before{background:var(--good);box-shadow:0 0 7px rgba(46,204,113,.7)}
+.det{color:var(--muted);font-size:.6rem;margin-bottom:.1rem}.ded{color:var(--paper)}.dep{color:var(--stripe);font-size:.62rem;margin-top:.15rem;font-style:italic;line-height:1.4}
+/* 7-DAY FORECAST */
+.forecast-7{padding:1.5rem;background:var(--card);position:relative;overflow:hidden}
+.forecast-7::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--accent),transparent)}
+.f7-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:.4rem;margin-top:1rem}
+@media(max-width:600px){.f7-grid{grid-template-columns:repeat(4,1fr)}}
+.f7-day{background:rgba(45,110,136,.1);border:1px solid rgba(45,110,136,.2);padding:.6rem .4rem;text-align:center;cursor:default;transition:all .2s;position:relative}
+.f7-day:hover{border-color:rgba(232,160,32,.4);background:rgba(232,160,32,.05)}
+.f7-day.best{border-color:var(--accent);background:rgba(232,160,32,.12)}
+.f7-day.worst{border-color:rgba(192,57,43,.3);background:rgba(192,57,43,.05)}
+.f7-dname{font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:.3rem}
+.f7-score{font-family:'Bebas Neue',sans-serif;font-size:1.8rem;line-height:1;margin-bottom:.2rem}
+.f7-score.g{color:var(--good)}.f7-score.m{color:var(--accent)}.f7-score.l{color:var(--danger)}
+.f7-icon{font-size:1rem;margin-bottom:.25rem;display:block}
+.f7-hi{font-size:.65rem;color:var(--paper)}.f7-lo{font-size:.6rem;color:var(--muted)}
+.f7-cond{font-size:.55rem;color:var(--stripe);margin-top:.25rem;line-height:1.3}
+.f7-best-tag{position:absolute;top:-1px;left:50%;transform:translateX(-50%);background:var(--accent);color:var(--ink);font-size:.5rem;letter-spacing:.08em;text-transform:uppercase;padding:.1rem .3rem;white-space:nowrap}
+/* SEASON */
+.sb{background:linear-gradient(135deg,var(--water),#0a2030);padding:1.4rem 2rem;display:flex;gap:2rem;flex-wrap:wrap;align-items:center;justify-content:space-between;border-top:1px solid rgba(197,232,240,.1)}
+.si h3{font-family:'Bebas Neue',sans-serif;font-size:1rem;letter-spacing:.1em;color:var(--accent);margin-bottom:.25rem}
+.si p{font-size:.73rem;color:rgba(245,240,232,.7);max-width:520px;line-height:1.6}
+.mb{text-align:center;flex-shrink:0}.me{font-size:2.2rem;display:block}.ml{font-size:.58rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-top:.2rem}
+footer{text-align:center;padding:1.2rem 1rem;font-size:.62rem;color:var(--muted);letter-spacing:.04em;border-top:1px solid rgba(197,232,240,.06);line-height:1.7}
+footer a{color:var(--river);text-decoration:none}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">STRIPER SCOUT<span>Nashville Area Fishing Forecast</span></div>
+  <div class="hdr-r">
+    <button class="rbtn" onclick="refreshActive()" id="rbtn">⟳ Refresh Data</button>
+    <div class="upd" id="upd">Select a location below</div>
+  </div>
+</header>
+
+<div class="loc-bar">
+  <div class="loc-lbl">📍 Location:</div>
+  <div class="loc-tabs" id="locTabs"></div>
+</div>
+
+<div class="mg">
+  <!-- HERO -->
+  <div class="hero s2">
+    <div class="bm">
+      <div class="blbl">Bite Score</div>
+      <div class="bsc" id="biteScore">—</div>
+      <div class="bdsc" id="biteDesc">Select Location</div>
+    </div>
+    <div class="fsum">
+      <div class="ftit" id="ftit">Choose a Location Above</div>
+      <p class="ftxt" id="ftxt">Select a fishing spot from the tabs above to load live USGS water conditions, 7-day bite forecast, and tailored bait &amp; tactics.</p>
+      <div class="tags" id="tags"></div>
+      <div class="sbar"><div class="sdot ld" id="sdot"></div><span id="stxt">Ready — select a location</span></div>
+    </div>
+  </div>
+
+  <!-- CONDITIONS -->
+  <div class="card">
+    <div class="ctit">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2C6.5 11 2 15.5 2 17a10 10 0 0020 0c0-1.5-4.5-6-10-15z"/></svg>
+      Water Conditions — <span id="condLoc" style="color:var(--stripe);font-size:.85em;margin-left:.3rem">—</span>
+    </div>
+    <div class="cg">
+      <div class="ci"><div class="cl">Water Temp</div><div class="cv" id="wtemp">—</div><div class="cs" id="wtempS">Awaiting data</div></div>
+      <div class="ci"><div class="cl">River Stage</div><div class="cv" id="stage">—</div><div class="cs" id="stageS">—</div></div>
+      <div class="ci"><div class="cl">Discharge</div><div class="cv" id="dis" style="font-size:1.1rem;padding-top:.15rem">—</div><div class="cs" id="disS">—</div></div>
+      <div class="ci"><div class="cl">Air Temp / Sky</div><div class="cv" id="airT">—</div><div class="cs" id="airS">Nashville NWS</div></div>
+      <div class="ci" style="grid-column:1/-1"><div class="cl">Water Clarity</div><div class="cv" id="clar" style="font-size:.95rem;padding-top:.1rem">—</div><div class="cs" id="clarS">Based on flow &amp; conditions</div></div>
+    </div>
+  </div>
+
+  <!-- DEPTH -->
+  <div class="card">
+    <div class="ctit">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="2" x2="12" y2="22"/><polyline points="17 7 12 2 7 7"/><polyline points="17 17 12 22 7 17"/></svg>
+      Depth Strategy
+    </div>
+    <div class="dv"><div class="dl sf">Surface — 0-3ft</div><div class="dl md">Mid-Column — 8-15ft</div><div class="dl dp">Deep — 20-40ft</div><div class="fm" id="fish" style="top:38%;left:28%">🐟</div></div>
+    <div class="dlbl" id="dlbl">Select a location</div>
+    <p class="stxt" id="strat">Depth recommendations will load based on live water temperature and current season.</p>
+  </div>
+
+  <!-- BAIT -->
+  <div class="card">
+    <div class="ctit">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      Bait &amp; Lure Guide
+    </div>
+    <div class="bl" id="baitList"><div style="color:var(--muted);font-size:.75rem">Select a location to load bait recommendations...</div></div>
+  </div>
+
+  <!-- LOCATIONS TABLE -->
+  <div class="card">
+    <div class="ctit">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="10" r="3"/><path d="M12 2a8 8 0 010 16c-4.5 0-8-5-8-8a8 8 0 018-8z"/></svg>
+      All Locations — Seasonal Ratings
+    </div>
+    <table class="lt"><thead><tr><th>Location</th><th>Type</th><th>Target</th><th>Rating</th><th>Notes</th></tr></thead>
+    <tbody id="locTbl"><tr><td colspan="5" style="color:var(--muted)">Loading...</td></tr></tbody></table>
+  </div>
+
+  <!-- 7-DAY FORECAST — full width -->
+  <div class="forecast-7 s2">
+    <div class="ctit">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      7-Day Fishing Forecast — <span id="f7loc" style="color:var(--stripe);font-size:.85em;margin-left:.3rem">Select a location</span>
+    </div>
+    <div style="font-size:.72rem;color:var(--muted);margin-bottom:.5rem;line-height:1.5" id="f7note">Forecast combines NWS 7-day weather with seasonal patterns, moon phase, and water conditions to estimate daily bite quality.</div>
+    <div class="f7-grid" id="f7grid">
+      <div style="grid-column:1/-1;color:var(--muted);font-size:.75rem;padding:.5rem">Select a location above to generate the 7-day forecast...</div>
+    </div>
+  </div>
+
+  <!-- DAM INFO -->
+  <div class="card">
+    <div class="ctit">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 3v18"/></svg>
+      Dam Generation &amp; Location Notes
+    </div>
+    <div class="dtl" id="damTl"><div style="color:var(--muted);font-size:.75rem">Select a location...</div></div>
+  </div>
+
+  <!-- SEASON -->
+  <div class="sb s2">
+    <div class="si"><h3 id="seaT">Seasonal Intelligence</h3><p id="seaP">Load a location to see detailed monthly tactics.</p></div>
+    <div class="mb"><span class="me" id="moon">🌕</span><div class="ml" id="moonL">Moon Phase</div></div>
+  </div>
+</div>
+
+<footer>
+  STRIPER SCOUT — Nashville, TN &nbsp;|&nbsp;
+  Data: <a href="https://api.waterdata.usgs.gov" target="_blank">USGS Water APIs</a> &amp; <a href="https://www.weather.gov/ohx/" target="_blank">NWS Nashville</a> &nbsp;|&nbsp;
+  Dam schedules: <a href="https://lake.nashville.usace.army.mil" target="_blank">USACE Nashville</a> &amp; <a href="https://www.tva.com/energy/lake-levels-and-recreation/water-releases" target="_blank">TVA</a>
+  &nbsp;|&nbsp; Always verify conditions before heading out.
+</footer>
+
+<script>
+// =============================================================
+// LOCATION DEFINITIONS
+// =============================================================
+const LOCS = [
+  { id:'cumberland_nashville', label:'Cumberland — Nashville', short:'Cumberland/Nashville', type:'River', target:'Striper',
+    sites:['03431514'], params:['00060','00065','00010'], primary:'03431514',
+    notes:'Downtown river — bridge pilings, lock walls, current seams',
+    dam:[{c:'',t:'Location Overview',d:'Cumberland River through Metro Nashville',p:'Bridge abutments, lock walls, riprap. Best spring/fall at 58-72°F. Check Old Hickory dam generation 16mi upstream — fish arrive 1-2 hrs after generation starts.'},
+         {c:'',t:'Key Spots',d:'Shelby Bottoms · Neuhoff Bluffs · 4th Ave Bridge · Riverfront',p:'Anchor upstream of pilings, present bait in current seam. Stripers hold in slack water just downstream of structure.'}]},
+  { id:'old_hickory_tw', label:'Old Hickory Tailrace', short:'Old Hickory TW', type:'Tailwater', target:'Striper',
+    sites:['03426310'], params:['00060','00065','00010'], primary:'03426310',
+    notes:'#1 Nashville striper spot — Cumberland below Old Hickory Dam',
+    dam:[{c:'ac',t:'Old Hickory Dam — USACE',d:'Hendersonville, TN — Cumberland River Mile 216',p:'Premier Nashville striper tailrace. During generation, current pushes baitfish through turbines and stripers stack 100-400 yds below dam on current seam.'},
+         {c:'gn',t:'Best Window',d:'Fish 30-60 min AFTER generators start',p:'Initial surge stirs silt — wait for it to settle. Stand on current edge, not in main flow. When generation stops, a 15-20 min shutdown bite often fires. Fish eddy lines.'},
+         {c:'',t:'Schedule',d:'lake.nashville.usace.army.mil | (615) 736-7161',p:'Always check before leaving. No generation often means scattered fish at tailraces.'}]},
+  { id:'old_hickory_lake', label:'Old Hickory Lake', short:'Old Hickory Lake', type:'Reservoir', target:'Striper',
+    sites:['03426310'], params:['00060','00010'], primary:'03426310',
+    notes:'25-mile Cumberland reservoir — main lake points, channel bends, deep ledges',
+    dam:[{c:'',t:'Old Hickory Lake',d:'25-mile reservoir NE of Nashville',p:'Excellent open-water striper fishery. Main lake points, submerged humps, channel bends. Key areas: Cedar Creek, Defeated Creek mouth, Long Hunter SP. Fall shad-chasing action is excellent.'},
+         {c:'',t:'Defeated Creek',d:'Best tributary mouth for fall striper blitzes',p:'Shad pile into Defeated Creek in fall — stripers follow. Topwater blitzes common at dawn. Cruise shoreline slowly and listen for surface activity.'}]},
+  { id:'cheatham_tw', label:'Cheatham Tailrace', short:'Cheatham TW', type:'Tailwater', target:'Striper',
+    sites:['03432350'], params:['00060','00065','00010'], primary:'03432350',
+    notes:'Ashland City — Cumberland below Cheatham Dam',
+    dam:[{c:'ac',t:'Cheatham Dam — USACE',d:'Ashland City, TN — Cumberland River Mile 148.7',p:'Second-best tailrace in Nashville area. Less pressure than Old Hickory. Spring pre-spawn (March-April) can be exceptional for large fish staging below dam.'},
+         {c:'',t:'Schedule',d:'lake.nashville.usace.army.mil for Cheatham releases',p:'45 min drive from Nashville — worth calling ahead to confirm generation before making the trip.'}]},
+  { id:'percy_priest_lake', label:'Percy Priest Lake', short:'Percy Priest Lake', type:'Reservoir', target:'Hybrid Striper',
+    sites:['03430100'], params:['00060','00065','00010'], primary:'03430100',
+    notes:"Nashville's hybrid striper hotspot — schooling blitzes Sept-Nov",
+    dam:[{c:'ac',t:'J. Percy Priest Reservoir',d:"8,900 acres on Stones River — 10 miles SE of Nashville",p:"THE Nashville hybrid striper destination. TWRA stocks hybrids heavily. Best spots: Hamilton Creek, Seven Points, Cook's Landing, main lake bluffs. Fall schooling is legendary."},
+         {c:'gn',t:'Fall Schooling — Sept to Nov',d:'Schools chasing shad — look for diving birds',p:"When you see birds diving, run to them and cut motor early. Cast topwater or swimbaits into boiling school. Check Hamilton Creek in October — can be spectacular."},
+         {c:'',t:'TWRA Stocking',d:'Annual hybrid stocking maintains quality fishery',p:'Fish average 1-4 lbs with 6-8 lb fish mixed in. Aggressive fighters. Find the school and youre in.'}]},
+  { id:'percy_priest_tw', label:'Percy Priest Tailrace', short:'Percy Priest TW', type:'Tailwater', target:'Hybrid Striper',
+    sites:['03430100'], params:['00060','00065','00010'], primary:'03430100',
+    notes:'Stones River below Percy Priest Dam — hybrid action on generation',
+    dam:[{c:'ac',t:'Percy Priest Dam Tailrace',d:'Stones River below JPP Dam — Donelson/Elm Hill area',p:'Best tailrace for hybrid stripers in Nashville area. During generation, hybrids and some true stripers feed aggressively in the current. Under a popping cork with live shad is deadly here.'},
+         {c:'',t:'Schedule',d:'lake.nashville.usace.army.mil — JPP releases',p:'JPP operated for flood control so flows can vary significantly. Even low generation produces some fish movement.'}]},
+  { id:'caney_fork', label:'Caney Fork River', short:'Caney Fork TW', type:'Tailwater', target:'Hybrid Striper',
+    sites:['03424010','03424860'], params:['00060','00065','00010'], primary:'03424010',
+    notes:'Below Center Hill Dam — cold tailwater, hybrids year-round, #1 summer spot',
+    dam:[{c:'ac',t:'Center Hill Dam — TVA/USACE',d:'Caney Fork River, Smithville TN (~70 mi SE via I-40)',p:'Fed by cold hypolimnetic release from Center Hill Lake. Water temps stay 55-65°F YEAR-ROUND. Best summer pick when Nashville lakes are too warm. Hybrid stripers and large trout share this water.'},
+         {c:'gn',t:'Summer Advantage — July/August',d:'When everywhere else is hot, Caney Fork is ON',p:'While Old Hickory and Percy Priest hit 78-80°F, Caney Fork stays in the low-mid 60s. Absolute destination when summer heat shuts down other spots.'},
+         {c:'',t:'Generation — CRITICAL SAFETY',d:'Check TVA before EVERY trip: tva.com water releases',p:'Flows can rise from 200 to 5,000+ cfs when generators run. DANGEROUS WADING CONDITIONS. Always check generation before visiting.'},
+         {c:'',t:'Key Access',d:'Rock Island State Park · Great Falls · below Center Hill Dam',p:"Rock Island SP at Collins River confluence is legendary. The 'Gorge' section (12 miles dam to Rock Island) is all quality water."}]},
+  { id:'center_hill', label:'Center Hill Lake', short:'Center Hill Lake', type:'Reservoir', target:'Hybrid Striper',
+    sites:['03424010'], params:['00060','00010'], primary:'03424010',
+    notes:'Deep highland reservoir near Smithville — hybrids, walleye, smallmouth',
+    dam:[{c:'',t:'Center Hill Lake',d:'18,220-acre USACE reservoir near Smithville',p:'Beautiful highland reservoir. Hybrid stripers on main lake humps and channel bends at 30-60ft in summer. Fall and spring they come shallow. Night fishing around dock lights excellent in summer.'},
+         {c:'',t:'Summer Tactics',d:'Deep trolling most consistent June-August',p:'Downrigger trolling with spoons or large swimbaits at 35-55ft over channel ledges. Mark fish on sonar first, then troll that depth band.'}]}
+];
+
+// =============================================================
+// STATE
+// =============================================================
+let activeLoc = null, wxCache = null, dataCache = {};
+
+// =============================================================
+// INIT
+// =============================================================
+function init() {
+  const el = document.getElementById('locTabs');
+  LOCS.forEach(l => {
+    const b = document.createElement('button');
+    b.className = 'ltab'; b.textContent = l.short; b.id = `t_${l.id}`;
+    b.onclick = () => loadLoc(l.id);
+    el.appendChild(b);
+  });
+  renderLocTbl(null);
+  renderMoon();
+  fetchWeather().then(w => { wxCache = w; }).catch(() => {});
+  loadLoc(LOCS[0].id);
+}
+
+function refreshActive() { if(activeLoc){ delete dataCache[activeLoc]; loadLoc(activeLoc,true); } }
+
+// =============================================================
+// LOAD LOCATION
+// =============================================================
+async function loadLoc(id, force=false) {
+  const loc = LOCS.find(l=>l.id===id);
+  if(!loc) return;
+  activeLoc = id;
+
+  document.querySelectorAll('.ltab').forEach(t=>t.classList.remove('active'));
+  const tab = document.getElementById(`t_${id}`);
+  if(tab) tab.classList.add('active');
+
+  document.getElementById('rbtn').disabled = true;
+  document.getElementById('sdot').className = 'sdot ld';
+  document.getElementById('stxt').textContent = `Fetching ${loc.label}...`;
+  document.getElementById('ftit').textContent = `Loading ${loc.label}...`;
+  document.getElementById('condLoc').textContent = loc.label;
+  document.getElementById('f7loc').textContent = loc.label;
+
+  // Fetch water data and weather in parallel — both must complete before render
+  const waterProm = (dataCache[id] && !force)
+    ? Promise.resolve(dataCache[id])
+    : fetchWater(loc).then(r => { dataCache[id]=r; return r; });
+
+  const wxProm = wxCache
+    ? Promise.resolve(wxCache)
+    : fetchWeather().then(r => { wxCache=r; return r; }).catch(() => null);
+
+  const [water, wx] = await Promise.all([waterProm, wxProm]);
+
+  renderAll(loc, water, wx);
+  document.getElementById('rbtn').disabled = false;
+  const now = new Date();
+  document.getElementById('upd').textContent = `${loc.short} — ${now.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'})}`;
+}
+
+// =============================================================
+// USGS — tries new OGC API (parallel per-param), falls back to legacy
+// =============================================================
+async function fetchWater(loc) {
+  try {
+    const r = await fetchOGC(loc);
+    if(r.hasData) { console.log('OGC API success:', loc.short, r); return r; }
+  } catch(e) { console.warn('OGC API failed:', e.message); }
+
+  try {
+    const r = await fetchLegacy(loc);
+    if(r.hasData) { console.log('Legacy API success:', loc.short, r); return r; }
+  } catch(e) { console.warn('Legacy API failed:', e.message); }
+
+  console.error('Both APIs failed for', loc.short);
+  return { error:true, hasData:false, temp:null, stage:null, discharge:null, dischargeRaw:0, source:'none' };
+}
+
+async function fetchOGC(loc) {
+  // CRITICAL: OGC API does NOT support multiple values per GET parameter.
+  // Must make one request per (site, param) combination, run them in parallel.
+  const BASE = 'https://api.waterdata.usgs.gov/ogcapi/v0/collections/latest-continuous/items';
+  const result = { temp:null, stage:null, discharge:null, dischargeRaw:0, tempSite:'', stageDesc:'', hasData:false, source:'ogc' };
+  const sites = [...new Set(loc.sites)];
+
+  const fetches = [];
+  for(const site of sites) {
+    for(const param of loc.params) {
+      const url = `${BASE}?monitoring_location_id=USGS-${site}&parameter_code=${param}&f=json&limit=5`;
+      fetches.push(
+        fetch(url, { signal: AbortSignal.timeout(10000) })
+          .then(r => { if(!r.ok) throw new Error(`${r.status}`); return r.json(); })
+          .catch(e => { console.warn(`OGC fetch failed site=${site} param=${param}:`, e.message); return null; })
+      );
+    }
+  }
+
+  const responses = await Promise.all(fetches);
+  console.log('OGC raw responses:', responses);
+
+  for(const data of responses) {
+    if(!data?.features?.length) continue;
+    for(const feat of data.features) {
+      const p = feat.properties;
+      const siteNum = (p.monitoring_location_id || '').replace('USGS-', '');
+      const isPrimary = siteNum === loc.primary;
+      const paramCode = p.parameter_code;
+      // OGC latest-continuous uses "value" field
+      const rawVal = p.value;
+      const val = parseFloat(rawVal);
+      console.log(`OGC feature: site=${siteNum} param=${paramCode} rawVal=${rawVal} val=${val}`);
+      if(isNaN(val)) continue;
+      result.hasData = true;
+
+      if(paramCode === '00010' && val > -5 && val < 50 && (!result.temp || isPrimary)) {
+        result.temp = (val * 9/5 + 32).toFixed(1);
+        result.tempSite = (p.monitoring_location_name || siteNum).split(',')[0].trim();
+      }
+      if(paramCode === '00065' && val > 0 && val < 100 && (!result.stage || isPrimary)) {
+        result.stage = val.toFixed(2);
+        result.stageDesc = (p.monitoring_location_name || siteNum).split(',')[0].trim();
+      }
+      if(paramCode === '00060' && val >= 0 && (!result.discharge || isPrimary)) {
+        result.dischargeRaw = val;
+        result.discharge = val < 10 ? '<10' : Math.round(val).toLocaleString();
+        result.dischargeUnit = p.unit_of_measure || 'cfs';
+      }
+    }
+  }
+  return result;
+}
+
+async function fetchLegacy(loc) {
+  const sites = [...new Set(loc.sites)].join(',');
+  const params = [...new Set(loc.params)].join(',');
+  const url = `https://waterservices.usgs.gov/nwis/iv/?sites=${sites}&parameterCd=${params}&format=json&period=PT6H`;
+  console.log('Trying legacy URL:', url);
+  const resp = await fetch(url, { signal: AbortSignal.timeout(12000) });
+  if(!resp.ok) throw new Error(`HTTP ${resp.status}`);
+  const data = await resp.json();
+  console.log('Legacy raw data:', data?.value?.timeSeries?.length, 'timeSeries');
+
+  const result = { temp:null, stage:null, discharge:null, dischargeRaw:0, stageDesc:'', tempSite:'', hasData:false, source:'legacy' };
+  if(!data?.value?.timeSeries) return result;
+
+  for(const ts of data.value.timeSeries) {
+    const site = ts.sourceInfo?.siteCode?.[0]?.value;
+    const param = ts.variable?.variableCode?.[0]?.value;
+    const vals = ts.values?.[0]?.value || [];
+    console.log(`Legacy timeSeries: site=${site} param=${param} vals=${vals.length}`);
+    const best = [...vals].reverse().find(v => {
+      const n = parseFloat(v.value);
+      return !isNaN(n) && n > -999 && String(v.value).trim() !== '';
+    });
+    if(!best) continue;
+    const val = parseFloat(best.value);
+    const isPrimary = site === loc.primary;
+    result.hasData = true;
+    console.log(`Legacy best: site=${site} param=${param} val=${val} isPrimary=${isPrimary}`);
+
+    if(param==='00010' && val>-5 && val<50 && (!result.temp||isPrimary)) {
+      result.temp = (val*9/5+32).toFixed(1);
+      result.tempSite = (ts.sourceInfo?.siteName||site).split(',')[0].trim();
+    }
+    if(param==='00065' && val>0 && val<100 && (!result.stage||isPrimary)) {
+      result.stage = val.toFixed(2);
+      result.stageDesc = (ts.sourceInfo?.siteName||'').split(',')[0].trim();
+    }
+    if(param==='00060' && val>=0 && (!result.discharge||isPrimary)) {
+      result.dischargeRaw = val;
+      result.discharge = val<10 ? '<10' : Math.round(val).toLocaleString();
+      result.dischargeUnit = 'cfs';
+    }
+  }
+  return result;
+}
+
+// =============================================================
+// WEATHER — NWS Nashville with full parallel fetch + robust fallback
+// =============================================================
+async function fetchWeather() {
+  // Nashville coords
+  const ptUrl = 'https://api.weather.gov/points/36.1627,-86.7816';
+  const ptResp = await fetch(ptUrl, { signal: AbortSignal.timeout(8000) });
+  if(!ptResp.ok) throw new Error(`NWS points HTTP ${ptResp.status}`);
+  const pt = await ptResp.json();
+  const props = pt.properties;
+  console.log('NWS props:', props.forecast, props.observationStations);
+
+  // Parallel: 7-day forecast + observation stations list
+  const [fcstData, stationsData] = await Promise.all([
+    fetch(props.forecast, { signal: AbortSignal.timeout(8000) }).then(r=>r.ok?r.json():null).catch(()=>null),
+    fetch(props.observationStations, { signal: AbortSignal.timeout(8000) }).then(r=>r.ok?r.json():null).catch(()=>null)
+  ]);
+  console.log('NWS forecast periods:', fcstData?.properties?.periods?.length);
+  console.log('NWS stations:', stationsData?.features?.length);
+
+  // Get latest observation from the nearest station
+  let obs = null;
+  if(stationsData?.features?.[0]) {
+    const stId = stationsData.features[0].properties.stationIdentifier;
+    console.log('NWS obs station:', stId);
+    const obsResp = await fetch(
+      `https://api.weather.gov/stations/${stId}/observations/latest`,
+      { signal: AbortSignal.timeout(8000) }
+    ).catch(() => null);
+    if(obsResp?.ok) {
+      const obsJson = await obsResp.json();
+      obs = obsJson?.properties || null;
+      console.log('NWS obs temp:', obs?.temperature?.value, 'desc:', obs?.textDescription);
+    }
+  }
+
+  return {
+    forecast: fcstData?.properties?.periods || [],
+    obs: obs
+  };
+}
+
+// =============================================================
+// HELPERS
+// =============================================================
+function moonPhase() {
+  const ph = (((new Date()-new Date(2000,0,6))/86400000)%29.53058867+29.53058867)%29.53058867;
+  if(ph<1.85)  return{e:'🌑',n:'New Moon',t:'Excellent — active night bite',sc:10};
+  if(ph<7.38)  return{e:'🌒',n:'Waxing Crescent',t:'Good — rising energy',sc:5};
+  if(ph<9.22)  return{e:'🌓',n:'First Quarter',t:'Good — active feeding',sc:6};
+  if(ph<14.77) return{e:'🌔',n:'Waxing Gibbous',t:'Average — fish slightly deeper',sc:0};
+  if(ph<16.61) return{e:'🌕',n:'Full Moon',t:'Excellent — night & dawn peak',sc:10};
+  if(ph<22.15) return{e:'🌖',n:'Waning Gibbous',t:'Good — post-full activity',sc:5};
+  if(ph<23.99) return{e:'🌗',n:'Last Quarter',t:'Good — early morning best',sc:6};
+  return{e:'🌘',n:'Waning Crescent',t:'Average — transition period',sc:2};
+}
+
+function renderMoon() {
+  const m = moonPhase();
+  document.getElementById('moon').textContent = m.e;
+  document.getElementById('moonL').textContent = `${m.n} — ${m.t}`;
+}
+
+function monthIntel() {
+  const intel = [
+    {t:'January — Deep Winter',p:'Stripers and hybrids have moved deep (20-40ft) following shad. Target main channel ledges with slow jigging spoons and blade baits. Live or fresh-cut shad near structure. Short feeding windows midday. Caney Fork stays active all winter thanks to cool releases.'},
+    {t:'February — Pre-Spawn Stir',p:'Days lengthening triggers fish movement. Still deep but increasingly aggressive. Sunny afternoons can produce midday feeding bursts. Live shad on a slip rig near ledges. Temps rising toward 50°F is the real trigger.'},
+    {t:'March — Pre-Spawn Surge',p:'PRIME TIME. Stripers pushing toward tributaries and tailraces. Old Hickory tailrace coming alive. Pre-spawn fish feeding aggressively — this is trophy season. Live shad or large swimbaits. One of the best months all year.'},
+    {t:'April — Spawn Push',p:'Stripers making spawning runs. Cumberland below Old Hickory and Cheatham both firing. Hybrids active at Percy Priest and Caney Fork. Fish are aggressive — big profile baits, live shad, topwater in low light.'},
+    {t:'May — Post-Spawn Feed',p:'Fish recovering but hungry. Back on main lake structure. Schooling on shad near points and ledges. Umbrella rigs and topwater excellent. One of the most exciting months for surface action.'},
+    {t:'June — Summer Transition',p:'Stripers seeking thermocline (15-25ft). Morning surface blitzes before 8am. Caney Fork below Center Hill is becoming the best bet as lake temps climb. Topwater early, deep swimbait by 10am.'},
+    {t:'July — Peak Summer Heat',p:'Main lakes too warm for comfortable striper fishing. FOCUS: Old Hickory tailrace, Cheatham tailrace, and especially the CANEY FORK RIVER for coolest water. Night fishing at Percy Priest for hybrids. Live shad and skipjack near generation flows.'},
+    {t:'August — Heat Holds',p:'Caney Fork is the #1 pick. Tailraces at Old Hickory and Cheatham during generation. Night fishing at Percy Priest and Old Hickory for excellent topwater action. Live shad and fresh skipjack near current.'},
+    {t:'September — Fall Begins',p:"Water temps dropping — stripers becoming more active. Surface action improving dramatically by month end. Percy Priest hybrid blitzes starting. Main lake points and creek mouths coming alive. Don't miss the September transition."},
+    {t:'October — Prime Fall Bite',p:"October may be THE BEST month of the year. Stripers and hybrids in full fall feeding mode chasing shad. Topwater blitzes can last hours at Percy Priest and Old Hickory. Live shad under cork or big topwaters. Don't miss this window."},
+    {t:'November — Late Fall Gold',p:'Exceptional fishing continues. Shad schools condensing in creeks and main lake points. All locations producing. Swimbaits and live shad both excellent. Water clearing — natural colors shine.'},
+    {t:'December — Winter Transition',p:'Fish moving to deep structure as temps drop below 50°F. Last shallow action early December. Jigging spoons and blade baits on channel ledges. Short midday feeding windows. Caney Fork remains active through winter.'}
+  ];
+  return intel[new Date().getMonth()];
+}
+
+function effTemp(w) {
+  if(w && w.temp) return parseFloat(w.temp);
+  return [45,48,55,63,70,75,80,80,73,65,56,48][new Date().getMonth()];
+}
+
+function getClarity(w) {
+  const d = (w && w.dischargeRaw) || 0;
+  if(d>20000) return{txt:'⚠ Muddy / Flood Stage',sub:'Very high flow — fish tight to structure, use bright baits',c:'#e74c3c'};
+  if(d>8000)  return{txt:'Stained / High Flow',sub:'Elevated generation — chartreuse & white excel',c:'#e8a020'};
+  if(d>1500)  return{txt:'Lightly Stained',sub:'Normal generation — good striper conditions',c:'#f0c040'};
+  if(d>100)   return{txt:'✓ Clear / Good Visibility',sub:'Low-moderate flow — natural presentations excel',c:'#2ecc71'};
+  if(d===0)   return{txt:'No Generation / Low Flow',sub:'Minimal flow — fish may be scattered in tailraces',c:'#7a8a94'};
+  return{txt:'—',sub:'Flow data loading',c:'var(--muted)'};
+}
+
+function biteScore(w, loc) {
+  let s=50; const t=effTemp(w); const month=new Date().getMonth(); const d=(w&&w.dischargeRaw)||0;
+  if(t>=58&&t<=72) s+=25; else if(t>=52&&t<=78) s+=10; else if(t<45||t>84) s-=20;
+  if(loc.type==='Tailwater'||loc.type==='River') {
+    if(d>300&&d<8000) s+=12; else if(d<100&&loc.type==='Tailwater') s-=15; else if(d>20000) s-=12;
+  }
+  if([2,3,4,9,10].includes(month)) s+=15; else if([6,7].includes(month)) { s+=loc.id.includes('caney')?8:-12; }
+  s += moonPhase().sc;
+  return Math.max(10,Math.min(99,Math.round(s)));
+}
+
+function depthStrategy(w, loc) {
+  const t=effTemp(w);
+  if(loc.id.includes('caney')) return{mt:'48%',txt:'Caney Fork runs cold year-round (55-65°F). Hybrids and trout suspend 5-18ft in current. Fish the current seam and eddy line.',lbl:'🟢 Caney Fork Zone: 5-18ft — Current Seam'};
+  if(t<50) return{mt:'82%',txt:'Cold water pushes stripers deep onto channel ledges. Slow vertical jigs most effective. Short feeding windows around midday.',lbl:'🔵 Deep Zone: 20-40ft+'};
+  if(t<=60) return{mt:'65%',txt:'Transitional temps. Fish mid-column to deep structure. Swimbaits on slow retrieve near structure. Live shad on slip rig near ledges.',lbl:'🟡 Mid-Deep Zone: 12-25ft'};
+  if(t<=72) return{mt:'30%',txt:'PRIME temperature zone. Stripers active from surface to mid-column. Dawn/dusk topwater explosions common. Schools chasing shad near points.',lbl:'🟢 Prime Zone: All Depths — 0-20ft'};
+  if(t<=80) return{mt:'55%',txt:'Warming water. Fish seeking thermocline. Early topwater briefly, then fish drop. Dam tailwaters and cool tributary mouths key.',lbl:'🟡 Mid Zone: 10-20ft (thermocline)'};
+  return{mt:'80%',txt:'Hot water stress. Only tailraces with cool generation flow hold fish. Caney Fork is top pick.',lbl:'🔴 Heat Stress — Tailraces Only'};
+}
+
+function getBaits(w, loc) {
+  const t=effTemp(w); const d=(w&&w.dischargeRaw)||0; const m=new Date().getMonth();
+  const season=[2,3,4].includes(m)?'spring':[5,6,7].includes(m)?'summer':[8,9,10].includes(m)?'fall':'winter';
+  const isH=loc.target==='Hybrid Striper', isTW=loc.type==='Tailwater', isCan=loc.id.includes('caney');
+  const out=[];
+  out.push({ico:'🐟',n:'Live Shad — Threadfin (3-5")',d:'Hook through back below dorsal on 2/0 circle hook. Free-line, slip-cork, or suspend in current. Keep in well-aerated livewell. A lively shad is almost always the #1 producer.',bg:'🟢 LIVE BAIT — #1 Pick',bc:'lv',cls:'tp'});
+  if(season==='fall'||season==='summer') out.push({ico:'🐟',n:'Live Shad — Gizzard (4-7")',d:'Trophy striper bait. 3/0-4/0 circle hooks. Gizzard shad stay lively longer than threadfin. Free-line near current seams.',bg:'🟢 LIVE BAIT — Big Fish',bc:'lv',cls:'tp'});
+  if(isTW&&(season==='summer'||season==='fall')) out.push({ico:'🐟',n:'Live Skipjack Herring (4-7")',d:'Tailrace specialist. Cast upstream, drift through feeding zone. Stripers absolutely crush skipjack at dam bases.',bg:'🟢 LIVE — Tailrace',bc:'lv',cls:'tp'});
+  if(season==='winter') out.push({ico:'🐟',n:'Fresh-Cut Shad / Skipjack Chunks',d:'2-3" chunks on a Carolina rig on channel ledges. Change bait every 30-45 min. Skipjack belly strips are oily and very attractive.',bg:'🟢 CUT BAIT — Winter',bc:'lv',cls:'tp'});
+  if(t>=56&&t<=78) out.push({ico:'🎣',n:`Heddon Zara Spook ${isH?'Jr (2.5")':'(3.5")'}`,d:`Walk-the-dog at dawn and dusk. Chrome/silver for clear, bone for stained. ${isH?'Smaller profile for hybrids.':'Best topwater for true stripers.'}`,bg:'🔥 Topwater',bc:'',cls:'tp'});
+  out.push({ico:'🔵',n:`${isH?'3-4"':'5-6"'} Paddle-Tail Swimbait`,d:`White/pearl or chartreuse on ${isH?'1/4-1/2oz':'3/4oz'} lead head. Slow roll at thermocline depth. Best all-day producer when topwater dies.`,bg:'All Season',bc:'',cls:'sc'});
+  if(t<56||t>80) out.push({ico:'🪝',n:'Jigging Spoon (1-2oz)',d:"Countdown to school depth, yo-yo retrieve. Hopkins, Kastmaster, or Swedish Pimple in silver/gold. Line going slack on drop = strike.",bg:'Deep / Cold',bc:'',cls:'sc'});
+  if(isTW||loc.type==='River') out.push({ico:'🪶',n:`White Bucktail Jig (${isH?'1/2-1oz':'1-2oz'})`,d:'Cast across current, swing through eddy lines. Add white twister tail. Chartreuse in stained water. Deadly at dam bases.',bg:'Tailrace Staple',bc:'',cls:'sc'});
+  if(isCan) out.push({ico:'🪝',n:'Inline Spinner — Rooster Tail (1/4oz)',d:'Effective for the hybrid/trout overlap on Caney Fork. White or chartreuse. Cast across current and let it swing.',bg:'Caney Fork',bc:'',cls:'sc'});
+  return out.slice(0,7);
+}
+
+function locRatings() {
+  const m=new Date().getMonth();
+  const s=[2,3,4].includes(m)?'spring':[5,6,7].includes(m)?'summer':[8,9,10].includes(m)?'fall':'winter';
+  return LOCS.map(l=>{
+    let r=3;
+    if(l.type==='Tailwater') r=s==='summer'?5:s==='spring'||s==='fall'?4:3;
+    if(l.type==='Reservoir') r=s==='fall'?5:s==='spring'?4:s==='summer'?2:3;
+    if(l.id==='caney_fork'&&s==='summer') r=5;
+    if(l.id==='caney_fork'&&s==='winter') r=4;
+    if(l.id==='center_hill'&&s==='summer') r=4;
+    if(l.id==='old_hickory_tw') r=Math.min(r+1,5);
+    if(l.id==='percy_priest_lake'&&s==='fall') r=5;
+    return{...l,r};
+  });
+}
+
+function pips(n) {
+  let h='<div class="rb">';
+  for(let i=0;i<5;i++) h+=`<div class="pip${i<n?' f':''}"></div>`;
+  return h+'</div>';
+}
+
+// =============================================================
+// 7-DAY FORECAST
+// =============================================================
+function build7Day(loc, water, wx) {
+  const days=[], now=new Date(), month=now.getMonth();
+  const t=effTemp(water), d=(water&&water.dischargeRaw)||0;
+  const periods=wx?.forecast||[];
+
+  for(let i=0; i<7; i++) {
+    const date=new Date(now); date.setDate(now.getDate()+i);
+    const dayName=i===0?'Today':i===1?'Tomorrow':date.toLocaleDateString('en-US',{weekday:'short'});
+    const dateStr=date.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+    const dow=date.getDay();
+
+    // NWS periods come in day/night pairs
+    const dayPeriod=periods[i*2]||null;
+    const nightPeriod=periods[i*2+1]||null;
+    const hiTemp=dayPeriod?.temperature||null;
+    const loTemp=nightPeriod?.temperature||null;
+    const sky=dayPeriod?.shortForecast||'';
+    const precip=dayPeriod?.probabilityOfPrecipitation?.value||0;
+
+    // Moon phase offset for this day
+    const futureDays=(((now-new Date(2000,0,6))/86400000)+i)%29.53058867;
+    const moonPh=(futureDays+29.53058867)%29.53058867;
+    const moonSc=(moonPh<2||moonPh>27.5||(moonPh>13&&moonPh<17))?10:(moonPh<8||moonPh<10)?5:0;
+
+    // Projected water temp trend (rough linear interpolation from air temp trend)
+    let projWaterTemp=t;
+    if(hiTemp!=null) projWaterTemp=t+(i*(hiTemp>72?0.2:-0.15));
+
+    let score=50;
+    // Season
+    if([2,3,4,9,10].includes(month)) score+=15;
+    else if([6,7].includes(month)) score+=loc.id.includes('caney')?8:-12;
+    // Projected water temp
+    if(projWaterTemp>=58&&projWaterTemp<=72) score+=22;
+    else if(projWaterTemp>=52&&projWaterTemp<=78) score+=8;
+    else if(projWaterTemp<45||projWaterTemp>84) score-=18;
+    // Flow
+    if(loc.type==='Tailwater'||loc.type==='River') {
+      if(d>300&&d<8000) score+=10; else if(d<100&&loc.type==='Tailwater') score-=12;
+    }
+    // Moon
+    score+=moonSc;
+    // Weather
+    const skyL=sky.toLowerCase();
+    if(precip>60) score-=8; else if(precip>30) score-=3;
+    if(skyL.includes('sunny')||skyL.includes('clear')) score+=4;
+    if(skyL.includes('storm')||skyL.includes('thunder')) score-=12;
+    // Cold front
+    if(i>0&&hiTemp!=null&&days[i-1]?.hiTemp!=null&&hiTemp<days[i-1].hiTemp-15) score-=10;
+    // Weekend
+    if(dow===0||dow===6) score+=2;
+    score=Math.max(10,Math.min(99,Math.round(score)));
+
+    let icon='🌤';
+    if(skyL.includes('sunny')||skyL.includes('clear')) icon='☀️';
+    else if(skyL.includes('rain')||skyL.includes('shower')) icon='🌧';
+    else if(skyL.includes('storm')||skyL.includes('thunder')) icon='⛈';
+    else if(skyL.includes('cloud')) icon='☁️';
+    else if(skyL.includes('snow')) icon='❄️';
+    else if(skyL.includes('fog')) icon='🌫';
+
+    let cond=score>=70?'Prime bite window':score>=60?'Good conditions':score>=50?'Moderate activity':score>=40?'Slow — pick your times':'Tough — early morning only';
+    if(precip>40) cond+=` · ${precip}% rain`;
+
+    days.push({dayName,dateStr,score,icon,hiTemp,loTemp,sky,precip,cond,moonBonus:moonSc>=10,dow});
+  }
+  return days;
+}
+
+function render7Day(loc, water, wx) {
+  const days=build7Day(loc,water,wx);
+  if(!days.length) return;
+  const bestScore=Math.max(...days.map(d=>d.score));
+  const worstScore=Math.min(...days.map(d=>d.score));
+
+  let html='';
+  days.forEach(d=>{
+    const isBest=d.score===bestScore&&d.score>=60;
+    const isWorst=d.score===worstScore&&d.score<45;
+    const sc=d.score>=70?'g':d.score>=50?'m':'l';
+    html+=`<div class="f7-day${isBest?' best':isWorst?' worst':''}">
+      ${isBest?'<div class="f7-best-tag">Best Day</div>':''}
+      <div class="f7-dname">${d.dayName}</div>
+      <div class="f7-dname" style="color:var(--muted);font-size:.52rem">${d.dateStr}</div>
+      <span class="f7-icon">${d.icon}${d.moonBonus?'🌕':''}</span>
+      <div class="f7-score ${sc}">${d.score}</div>
+      <div class="f7-hi">${d.hiTemp!=null?d.hiTemp+'°F':'—'}</div>
+      <div class="f7-lo">${d.loTemp!=null?'Lo: '+d.loTemp+'°F':''}</div>
+      <div class="f7-cond">${d.cond}</div>
+    </div>`;
+  });
+  document.getElementById('f7grid').innerHTML=html;
+
+  const best=days.find(d=>d.score===bestScore);
+  const hasRealForecast=wx?.forecast?.length>0;
+  document.getElementById('f7note').innerHTML=best
+    ?`Best day: <strong style="color:var(--accent)">${best.dayName} (${best.dateStr}) — Score ${best.score}</strong>. ${best.cond}. `
+     +(hasRealForecast?'Using NWS 7-day weather data + seasonal patterns + moon phase.':'Weather data unavailable — scores based on seasonal patterns + moon phase only.')
+    :'Generating forecast...';
+}
+
+// =============================================================
+// RENDER ALL
+// =============================================================
+function renderAll(loc, water, wx) {
+  const month=new Date().getMonth();
+  const t=effTemp(water);
+  const hasLiveTemp=!!(water&&water.temp);
+  const w=water||{};
+
+  document.getElementById('condLoc').textContent=loc.label;
+  document.getElementById('f7loc').textContent=loc.label;
+
+  // --- Water Temp ---
+  const te=document.getElementById('wtemp'), ts_=document.getElementById('wtempS');
+  if(hasLiveTemp) {
+    const tf=parseFloat(w.temp); te.textContent=`${w.temp}°F`;
+    if(tf<48){te.className='cv cool';ts_.textContent='Cold — fish deep, slow presentations';}
+    else if(tf<56){te.className='cv cool';ts_.textContent='Chilly — mid-deep zone';}
+    else if(tf>=58&&tf<=72){te.className='cv prime';ts_.textContent='✓ Prime striper temperature range!';}
+    else if(tf>80){te.className='cv warm';ts_.textContent='⚠ Hot — tailraces & Caney Fork only';}
+    else{te.className='cv';ts_.textContent='Acceptable — adjust depth to conditions';}
+    if(w.tempSite) ts_.textContent+=` (${w.tempSite})`;
+  } else {
+    const est=[45,48,55,63,70,75,80,80,73,65,56,48][month];
+    te.textContent=`~${est}°F`; te.className='cv';
+    ts_.textContent='Seasonal estimate — no temp sensor at this gauge';
+  }
+
+  // --- Stage ---
+  const se=document.getElementById('stage'), ss=document.getElementById('stageS');
+  if(w.stage) {
+    const sv=parseFloat(w.stage); se.textContent=`${w.stage} ft`; se.className='cv';
+    ss.textContent=sv>20?'⚠ Flood stage — use extreme caution':sv>12?'Elevated — use caution':`Normal stage${w.stageDesc?' · '+w.stageDesc:''}`;
+  } else { se.textContent='— ft'; ss.textContent='Stage data N/A for this gauge'; }
+
+  // --- Discharge ---
+  const de=document.getElementById('dis'), ds=document.getElementById('disS');
+  if(w.discharge) {
+    de.textContent=`${w.discharge} ${w.dischargeUnit||'cfs'}`; de.style.fontSize='1rem';
+    ds.textContent=w.dischargeRaw>5000?'⚡ Heavy generation flow':w.dischargeRaw>1000?'⚡ Active generation':w.dischargeRaw>100?'Moderate flow':'Low/minimal flow';
+  } else { de.textContent='—'; ds.textContent='Discharge data N/A for this gauge'; }
+
+  // --- Air Temp --- (from obs first, then forecast period)
+  const ae=document.getElementById('airT'), as_=document.getElementById('airS');
+  const obsTemp=wx?.obs?.temperature?.value;
+  const obsDesc=wx?.obs?.textDescription;
+  const fcstTemp=wx?.forecast?.[0]?.temperature;
+  const fcstDesc=wx?.forecast?.[0]?.shortForecast;
+  console.log('Air temp: obsTemp=',obsTemp,'obsDesc=',obsDesc,'fcstTemp=',fcstTemp);
+  if(obsTemp!=null&&!isNaN(obsTemp)) {
+    ae.textContent=`${(obsTemp*9/5+32).toFixed(0)}°F`;
+    as_.textContent=obsDesc||fcstDesc||'Nashville NWS';
+  } else if(fcstTemp!=null) {
+    ae.textContent=`${fcstTemp}°F`;
+    as_.textContent=fcstDesc||'NWS Forecast';
+  } else {
+    ae.textContent='—';
+    as_.textContent=wx?'NWS data loaded':'Fetching weather...';
+  }
+
+  // --- Clarity ---
+  const cl=getClarity(w);
+  document.getElementById('clar').textContent=cl.txt;
+  document.getElementById('clar').style.color=cl.c;
+  document.getElementById('clarS').textContent=cl.sub;
+
+  // --- Bite Score ---
+  const sc=biteScore(w,loc);
+  const bel=document.getElementById('biteScore');
+  bel.textContent=sc;
+  if(sc>=70){bel.className='bsc';document.getElementById('biteDesc').textContent='HOT BITE';}
+  else if(sc>=50){bel.className='bsc med';document.getElementById('biteDesc').textContent='GOOD BITE';}
+  else{bel.className='bsc low';document.getElementById('biteDesc').textContent='TOUGH DAY';}
+
+  // --- Hero text ---
+  const intel=monthIntel();
+  document.getElementById('ftit').textContent=loc.label;
+  document.getElementById('ftxt').textContent=intel.p;
+
+  // --- Tags ---
+  const tgs=[];
+  if(t>=58&&t<=72) tgs.push({tx:'✓ Prime Temp',h:true});
+  if(sc>=70) tgs.push({tx:'🔥 Hot Bite',h:true});
+  const mn=moonPhase(); tgs.push({tx:`${mn.e} ${mn.n}`,h:mn.e==='🌑'||mn.e==='🌕'});
+  if(w.dischargeRaw>300) tgs.push({tx:'⚡ Generating',h:false});
+  if(loc.type==='Tailwater') tgs.push({tx:'DAM TAILRACE',h:false});
+  if(loc.target==='Hybrid Striper') tgs.push({tx:'🐟 HYBRID TARGET',h:true});
+  document.getElementById('tags').innerHTML=tgs.map(tg=>`<div class="tag ${tg.h?'hot':''}">${tg.tx}</div>`).join('');
+
+  // --- Status ---
+  document.getElementById('sdot').className='sdot'+(w.error?' err':'');
+  const srcLbl=w.source==='ogc'?'USGS OGC API':w.source==='legacy'?'USGS Legacy API':'No data';
+  document.getElementById('stxt').textContent=w.error
+    ?'⚠ USGS APIs unreachable — showing seasonal estimates'
+    :hasLiveTemp?`Live water data · ${srcLbl}`:`Partial data (no temp sensor at this gauge) · ${srcLbl}`;
+
+  // --- Depth ---
+  const dp=depthStrategy(w,loc);
+  document.getElementById('dlbl').textContent=dp.lbl;
+  document.getElementById('strat').textContent=dp.txt;
+  document.getElementById('fish').style.top=dp.mt;
+
+  // --- Baits ---
+  document.getElementById('baitList').innerHTML=getBaits(w,loc).map(b=>`
+    <div class="bi ${b.cls}">
+      <div class="bico">${b.ico}</div>
+      <div class="bin"><div class="bna">${b.n}</div><div class="bdt">${b.d}</div></div>
+      <div class="bbg ${b.bc}">${b.bg}</div>
+    </div>`).join('');
+
+  // --- Dam info ---
+  document.getElementById('damTl').innerHTML=loc.dam.map(e=>`
+    <div class="de ${e.c||''}">
+      <div class="det">${e.t}</div><div class="ded">${e.d}</div><div class="dep">${e.p}</div>
+    </div>`).join('');
+
+  // --- Season ---
+  document.getElementById('seaT').textContent=intel.t;
+  document.getElementById('seaP').textContent=intel.p;
+
+  // --- Location table ---
+  renderLocTbl(loc.id);
+
+  // --- 7-day forecast ---
+  render7Day(loc, w, wx);
+}
+
+function renderLocTbl(activeId) {
+  document.getElementById('locTbl').innerHTML=locRatings().map(l=>`
+    <tr class="${l.id===activeId?'sl':''}" onclick="loadLoc('${l.id}')">
+      <td style="font-weight:500">${l.label}${l.id===activeId?' ◀':''}</td>
+      <td style="font-size:.6rem;color:var(--muted)">${l.type}</td>
+      <td style="font-size:.6rem;color:var(--stripe)">${l.target}</td>
+      <td>${pips(l.r)}</td>
+      <td style="color:var(--muted);font-size:.62rem">${l.notes}</td>
+    </tr>`).join('');
+}
+
+init();
+</script>
+</body>
+</html>
